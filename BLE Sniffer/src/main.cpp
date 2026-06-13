@@ -339,10 +339,15 @@ static void pruneAndSort() {
     String selMac = (selDev >= 0 && selDev < (int)devices.size())
                         ? devices[selDev].mac : "";
 
-    // Remove devices not seen in the last 10 seconds
+    // Remove devices not seen in the last 10 seconds.
+    // Never prune the selected device while the user is viewing detail or graph —
+    // that would freeze the graph or blank the detail screen mid-view.
     devices.erase(
         std::remove_if(devices.begin(), devices.end(),
-            [&](const Device &d){ return (now - d.lastSeen) > 10000UL; }),
+            [&](const Device &d) {
+                if (d.mac == selMac && (curScreen == 2 || curScreen == 3)) return false;
+                return (now - d.lastSeen) > 10000UL;
+            }),
         devices.end());
 
     // Sort remaining devices strongest-first
